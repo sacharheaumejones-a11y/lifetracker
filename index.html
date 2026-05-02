@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1C1B18">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Life Tracker">
+<title>Life Tracker — Good Vibe People</title>
+<link rel="manifest" href="./manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F7F6F2;--surface:#fff;--border:#E8E5DF;--text:#1C1B18;
+  --muted:#9A9690;--faint:#F0EEE9;
+  --ex:#2D6A4F;--ex-l:#B7DEC8;
+  --mu:#B5451B;--mu-l:#F4C19E;
+  --md:#3D3480;--md-l:#C5BEEA;
+  --radius:14px;
+  --shadow:0 1px 4px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.04);
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bot:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:'Sora',sans-serif;background:var(--bg);color:var(--text);
+  display:flex;flex-direction:column;
+  padding-top:var(--safe-top);padding-bottom:var(--safe-bot);
+}
+
+/* ── Auth screen ── */
+#authScreen{
+  position:fixed;inset:0;background:var(--bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:24px;z-index:100;padding:32px;
+}
+#authScreen h1{font-family:'Cormorant Garamond',serif;font-size:38px;font-weight:700;letter-spacing:-1px;text-align:center}
+#authScreen p{font-size:13px;color:var(--muted);text-align:center;font-family:'DM Mono',monospace}
+.google-btn{
+  display:flex;align-items:center;gap:12px;
+  padding:14px 28px;border-radius:24px;border:1.5px solid var(--border);
+  background:var(--surface);font-size:14px;font-weight:600;
+  font-family:'Sora',sans-serif;cursor:pointer;box-shadow:var(--shadow);
+  transition:box-shadow .2s;
+}
+.google-btn:active{box-shadow:none}
+.google-btn img{width:20px;height:20px}
+.sync-badge{
+  position:fixed;top:calc(var(--safe-top) + 8px);right:12px;
+  font-size:10px;font-family:'DM Mono',monospace;
+  padding:4px 10px;border-radius:20px;z-index:50;
+  background:var(--faint);color:var(--muted);border:1px solid var(--border);
+  display:flex;align-items:center;gap:5px;
+}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:#9A9690}
+.sync-dot.ok{background:#2D6A4F}
+.sync-dot.syncing{background:#F59E0B;animation:pulse .8s infinite alternate}
+.sync-dot.err{background:#DC2626}
+@keyframes pulse{to{opacity:.3}}
+
+/* ── Shell ── */
+#app{display:flex;flex-direction:column;height:100%;overflow:hidden}
+.topbar{
+  padding:14px 18px 10px;
+  padding-top:calc(var(--safe-top) + 14px);
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--bg);border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.topbar h1{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:700;letter-spacing:-.5px}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.user-avatar{
+  width:30px;height:30px;border-radius:50%;border:1.5px solid var(--border);
+  background:var(--faint);object-fit:cover;cursor:pointer;
+}
+.user-initial{
+  width:30px;height:30px;border-radius:50%;border:1.5px solid var(--border);
+  background:var(--text);color:#fff;font-size:12px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  font-family:'Sora',sans-serif;
+}
+
+/* ── Scroll content ── */
+#mainContent{
+  flex:1;overflow-y:auto;overflow-x:hidden;
+  padding:16px 14px 20px;
+  -webkit-overflow-scrolling:touch;
+}
+
+/* ── Bottom nav ── */
+.bottom-nav{
+  display:flex;background:var(--surface);
+  border-top:1px solid var(--border);
+  padding-bottom:var(--safe-bot);
+  flex-shrink:0;
+}
+.bnav-btn{
+  flex:1;display:flex;flex-direction:column;align-items:center;
+  gap:3px;padding:10px 4px;border:none;background:transparent;
+  font-size:9px;font-weight:500;color:var(--muted);cursor:pointer;
+  font-family:'Sora',sans-serif;letter-spacing:.3px;transition:color .15s;
+}
+.bnav-btn .ico{font-size:20px;line-height:1}
+.bnav-btn.active{color:var(--text);font-weight:700}
+.bnav-btn.active .ico{transform:scale(1.1)}
+
+/* ── Week bar ── */
+.week-bar{
+  display:flex;align-items:center;gap:10px;
+  background:var(--surface);border-radius:var(--radius);
+  padding:10px 14px;border:1px solid var(--border);
+  box-shadow:var(--shadow);margin-bottom:16px;
+}
+.week-label{font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:1px;font-family:'DM Mono',monospace;white-space:nowrap}
+.week-select{flex:1;border:none;background:transparent;font-size:13px;font-weight:600;color:var(--text);font-family:'Sora',sans-serif;outline:none;cursor:pointer;min-width:0}
+.save-btn{padding:7px 16px;border-radius:20px;border:none;background:var(--text);color:#fff;font-size:11px;font-weight:600;cursor:pointer;font-family:'Sora',sans-serif;transition:background .3s;white-space:nowrap}
+.save-btn.saved{background:var(--ex)}
+
+/* ── Pills ── */
+.pills{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+.pill{padding:4px 12px;border-radius:20px;font-size:10px;font-weight:600;background:var(--faint);color:var(--muted);font-family:'DM Mono',monospace;white-space:nowrap}
+.pill.met{color:#fff}
+
+/* ── Cards ── */
+.cards{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--surface);border-radius:var(--radius);border:1.5px solid var(--border);padding:16px 18px;box-shadow:var(--shadow);transition:border-color .3s}
+.card.met{border-color:var(--ac)}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.card-title{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:700}
+.card-sub{font-size:9px;color:var(--muted);font-family:'DM Mono',monospace;margin-top:2px}
+.ring-wrap{position:relative;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ring-lbl{position:absolute;font-size:10px;font-weight:700;font-family:'DM Mono',monospace}
+.toggles{display:flex;flex-wrap:wrap;gap:6px}
+.toggle{
+  padding:8px 14px;border-radius:20px;border:1.5px solid var(--border);
+  background:var(--faint);color:#666;font-size:12px;font-weight:500;
+  cursor:pointer;transition:all .2s;font-family:'Sora',sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  active-scale:.95;
+}
+.toggle:active{transform:scale(.95)}
+.toggle.on{color:#fff;border-color:transparent;font-weight:600}
+.goal-line{margin-top:10px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;font-family:'DM Mono',monospace}
+
+/* ── Table (month/year) ── */
+.table-card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow);overflow:hidden;margin-bottom:12px}
+.table-head{padding:14px 16px;border-bottom:1px solid var(--border);font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th{padding:8px 10px;font-size:9px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.8px;font-family:'DM Mono',monospace;background:var(--faint)}
+th:first-child{text-align:left}
+td{padding:7px 10px;border-bottom:1px solid var(--faint);font-family:'DM Mono',monospace;text-align:center}
+td:first-child{text-align:left;color:var(--muted);font-size:10px}
+.sc{display:inline-block;padding:2px 8px;border-radius:8px;font-size:10px;font-weight:500}
+.sc.met{font-weight:700}
+.table-footer{padding:10px 16px;border-top:1px solid var(--border);display:flex;gap:14px;flex-wrap:wrap}
+.table-footer span{font-size:10px;color:var(--muted);font-family:'DM Mono',monospace}
+.tscroll{overflow-x:auto;overflow-y:auto;max-height:360px}
+
+/* ── Year stats ── */
+.stat-cards{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.stat-card{background:var(--surface);border-radius:var(--radius);border:1.5px solid var(--border);padding:16px 18px;box-shadow:var(--shadow);display:flex;align-items:center;gap:16px}
+.stat-num{font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:700;line-height:1;flex-shrink:0}
+.stat-right{flex:1}
+.stat-sub{font-size:10px;color:var(--muted);font-family:'DM Mono',monospace;margin-bottom:8px}
+.pbar{height:4px;border-radius:4px;background:var(--faint);overflow:hidden}
+.pfill{height:100%;border-radius:4px;transition:width .5s ease}
+
+/* ── Insights ── */
+.ins-banner{background:var(--text);border-radius:var(--radius);padding:16px 18px;display:flex;gap:20px;flex-wrap:wrap;align-items:center;margin-bottom:14px;overflow-x:auto}
+.bi .bn{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:700;color:#fff;line-height:1}
+.bi .bl{font-size:9px;color:#666;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.8px;margin-bottom:2px}
+.bi .bs{font-size:9px;color:#555;font-family:'DM Mono',monospace}
+.sparks{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.spark-card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);padding:14px 16px;box-shadow:var(--shadow)}
+.spark-title{font-size:13px;font-weight:600;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.spark-sub{font-size:9px;color:var(--muted);font-family:'DM Mono',monospace}
+.spark-bars{display:flex;gap:3px;align-items:flex-end;height:36px}
+.spark-bar{flex:1;border-radius:3px;min-height:4px}
+.spark-ax{display:flex;justify-content:space-between;margin-top:4px;font-size:8px;color:var(--muted);font-family:'DM Mono',monospace}
+.ig{margin-bottom:18px}
+.ig-lbl{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;font-family:'DM Mono',monospace;margin-bottom:8px}
+.ig-items{display:flex;flex-direction:column;gap:7px}
+.ic{border-radius:11px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;border:1px solid}
+.id{width:6px;height:6px;border-radius:50%;margin-top:5px;flex-shrink:0}
+.it{font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase;font-family:'DM Mono',monospace;display:block;margin-bottom:3px}
+.itx{font-size:12px;color:#333;line-height:1.5}
+.no-data{text-align:center;padding:40px 20px;background:var(--surface);border-radius:var(--radius);border:1px solid var(--border)}
+.no-data .ndi{font-size:40px;margin-bottom:10px}
+.no-data p{color:var(--muted);font-size:13px}
+
+/* ── Habits ── */
+.habits-toolbar{display:flex;flex-direction:column;gap:10px;margin-bottom:16px;background:var(--surface);border-radius:var(--radius);padding:14px 16px;border:1px solid var(--border);box-shadow:var(--shadow)}
+.habits-toolbar input{width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:10px;font-family:'Sora',sans-serif;font-size:14px;outline:none;background:var(--faint)}
+.habits-toolbar input:focus{border-color:#888}
+.ht-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ht-radio{display:flex;gap:6px}
+.ht-lbl{display:flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;padding:8px 14px;border-radius:20px;border:1.5px solid var(--border);background:var(--faint);font-family:'Sora',sans-serif;transition:all .2s;user-select:none}
+.ht-lbl input[type=radio]{display:none}
+.ht-lbl.good.sel{background:#E8F5E9;border-color:#2D6A4F;color:#2D6A4F;font-weight:700}
+.ht-lbl.bad.sel{background:#FFF1F2;border-color:#DC2626;color:#DC2626;font-weight:700}
+.ht-add{flex:1;padding:10px 18px;border-radius:20px;border:none;background:var(--text);color:#fff;font-size:13px;font-weight:600;cursor:pointer;font-family:'Sora',sans-serif}
+.palette{display:flex;gap:5px;flex-wrap:wrap}
+.swatch{width:22px;height:22px;border-radius:50%;cursor:pointer;border:2.5px solid transparent;transition:border-color .15s;flex-shrink:0}
+.swatch.sel{border-color:var(--text)}
+
+/* Board */
+.board-outer{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;touch-action:none}
+.board-zone{position:relative;height:240px;overflow:hidden;touch-action:none}
+.good-zone{background:linear-gradient(180deg,#F0FDF4,#FAFFF8)}
+.bad-zone{background:linear-gradient(180deg,#FAFAF9,#FFF5F5)}
+.axis-div{height:44px;background:var(--faint);border-top:1.5px solid var(--border);border-bottom:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;gap:28px;z-index:10;position:relative}
+.ax-lbl{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:700;display:flex;align-items:center;gap:6px}
+.ax-lbl.good{color:#2D6A4F}.ax-lbl.bad{color:#B91C1C}
+.ax-sep{width:1.5px;height:24px;background:var(--border)}
+.yline{position:absolute;left:50%;top:0;bottom:0;width:1px;background:#E0E0E0;pointer-events:none;z-index:1}
+.xline{position:absolute;left:0;right:0;height:1px;background:#D5D5D5;pointer-events:none;z-index:1}
+.zone-hint{position:absolute;left:50%;transform:translateX(-50%);font-size:9px;font-family:'DM Mono',monospace;color:#CCC;pointer-events:none;white-space:nowrap;letter-spacing:.3px}
+
+/* Habit blocks */
+.hblock{
+  position:absolute;min-width:62px;max-width:100px;
+  padding:8px 9px;border-radius:9px;
+  font-size:11px;font-weight:600;font-family:'Sora',sans-serif;
+  line-height:1.2;text-align:center;
+  cursor:grab;user-select:none;z-index:5;
+  box-shadow:0 2px 8px rgba(0,0,0,.15);
+  color:#fff;touch-action:none;
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+}
+.hblock:active{cursor:grabbing;z-index:20;transform:scale(1.08)}
+.hb-del{
+  display:none;width:15px;height:15px;border-radius:50%;
+  background:rgba(0,0,0,.3);color:#fff;font-size:9px;line-height:15px;
+  text-align:center;cursor:pointer;
+}
+.hblock:hover .hb-del,.hblock:active .hb-del{display:block}
+
+.footer-note{text-align:center;font-size:10px;color:var(--muted);margin-top:20px;font-family:'DM Mono',monospace;padding:0 8px}
+</style>
+</head>
+<body>
+
+<!-- Auth Screen -->
+<div id="authScreen">
+  <div>
+    <h1>Life Tracker</h1>
+    <p style="margin-top:6px">Good Vibe People ✦</p>
+  </div>
+  <p>Sign in with Google to sync your data across all your devices.</p>
+  <button class="google-btn" onclick="signIn()">
+    <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="G">
+    Continue with Google
+  </button>
+</div>
+
+<!-- Sync badge -->
+<div class="sync-badge" id="syncBadge" style="display:none">
+  <div class="sync-dot" id="syncDot"></div>
+  <span id="syncLabel">Synced</span>
+</div>
+
+<!-- Main App -->
+<div id="app" style="display:none">
+  <div class="topbar">
+    <h1>Life Tracker</h1>
+    <div class="topbar-right">
+      <div id="userAvatar" onclick="signOut()" title="Sign out"></div>
+    </div>
+  </div>
+
+  <div id="mainContent">
+    <!-- Week bar (hidden for insights/habits) -->
+    <div class="week-bar" id="weekBar">
+      <span class="week-label">Week</span>
+      <select class="week-select" id="weekSelect" onchange="onWeekChange()"></select>
+      <button class="save-btn" id="saveBtn" onclick="saveWeek()">Save</button>
+    </div>
+    <div id="viewContent"></div>
+    <p class="footer-note" id="footerNote"></p>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="bnav-btn active" onclick="setView('week')" id="nav-week"><div class="ico">📅</div>Week</button>
+    <button class="bnav-btn" onclick="setView('month')" id="nav-month"><div class="ico">🗓</div>Month</button>
+    <button class="bnav-btn" onclick="setView('year')" id="nav-year"><div class="ico">📊</div>Year</button>
+    <button class="bnav-btn" onclick="setView('insights')" id="nav-insights"><div class="ico">✦</div>Insights</button>
+    <button class="bnav-btn" onclick="setView('habits')" id="nav-habits"><div class="ico">🎯</div>Habits</button>
+  </nav>
+</div>
+
+<!-- Firebase SDKs -->
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut as fbSignOut, onAuthStateChanged }
+  from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import { getFirestore, doc, getDoc, setDoc, onSnapshot }
+  from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+// ── Firebase config ──────────────────────────────────────────────────────────
+const firebaseConfig = {
+  apiKey: "AIzaSyATaHElNR6aJ6sS30r62H3O6_Pf3adN3Vo",
+  authDomain: "life-tracker-44bf9.firebaseapp.com",
+  projectId: "life-tracker-44bf9",
+  storageBucket: "life-tracker-44bf9.firebasestorage.app",
+  messagingSenderId: "360087140221",
+  appId: "1:360087140221:web:2490a85720f2fdc3243e14"
+};
+
+const fbApp  = initializeApp(firebaseConfig);
+const auth   = getAuth(fbApp);
+const db     = getFirestore(fbApp);
+
+// ── Config ───────────────────────────────────────────────────────────────────
+const SECTIONS = {
+  exercise:{label:'Exercise',icon:'🏋️',accent:'#2D6A4F',light:'#B7DEC8',goal:4,goalLabel:'4 sessions / week',
+    items:[{key:'front',label:'Front Body'},{key:'back',label:'Back Body'},{key:'legs',label:'Legs'},{key:'cardio',label:'Cardio'}]},
+  music:{label:'Music',icon:'🎵',accent:'#B5451B',light:'#F4C19E',goal:3,goalLabel:'Any 3 actions / week',
+    items:[{key:'record',label:'Record'},{key:'write',label:'Write'},{key:'mix',label:'Mix'},{key:'master',label:'Master'},{key:'distribute',label:'Distribute'},{key:'artwork',label:'Artwork'},{key:'video',label:'Video'}]},
+  meditation:{label:'Meditation',icon:'🧘',accent:'#3D3480',light:'#C5BEEA',goal:4,goalLabel:'4 sessions / week',
+    items:[{key:'tm',label:'TM'},{key:'tm2',label:'TM'},{key:'tm3',label:'TM'},{key:'tm4',label:'TM'},{key:'yoga',label:'Yoga / Stretch'},{key:'visualize',label:'Visualize'}]}
+};
+const SK = Object.keys(SECTIONS);
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const PALETTE = ['#E05C97','#7B5EA7','#2A9D8F','#E76F51','#457B9D','#F4A261','#264653','#84A98C','#B5838D','#6D6875','#4CC9F0','#F72585','#3A86FF','#FB8500','#80B918'];
+
+// ── State ────────────────────────────────────────────────────────────────────
+let allData = {};
+let habits  = [];
+let weeks   = [];
+let currentWeek = '';
+let currentView = 'week';
+let uid = null;
+let unsub = null; // Firestore listener
+let selectedColor = PALETTE[0];
+let selectedType  = 'good';
+let dragState = null;
+let saveTimer = null;
+
+// ── Sync helpers ─────────────────────────────────────────────────────────────
+function setSyncState(s){ // 'ok'|'syncing'|'err'|'offline'
+  const dot=document.getElementById('syncDot'),lbl=document.getElementById('syncLabel');
+  if(!dot)return;
+  dot.className='sync-dot'+({ok:' ok',syncing:' syncing',err:' err',offline:''}[s]||'');
+  lbl.textContent={ok:'Synced',syncing:'Syncing…',err:'Error',offline:'Offline'}[s]||'';
+}
+
+async function pushToFirestore(){
+  if(!uid)return;
+  setSyncState('syncing');
+  try{
+    await setDoc(doc(db,'users',uid,'data','tracker'),{allData,updatedAt:Date.now()},{merge:true});
+    await setDoc(doc(db,'users',uid,'data','habits'),{habits,updatedAt:Date.now()},{merge:true});
+    setSyncState('ok');
+  }catch(e){console.error(e);setSyncState('err')}
+}
+
+function schedulePush(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(pushToFirestore,1200);
+}
+
+function subscribeFirestore(){
+  if(unsub)unsub();
+  // Listen to tracker data
+  unsub = onSnapshot(doc(db,'users',uid,'data','tracker'), snap=>{
+    if(snap.exists()){
+      const remote=snap.data().allData||{};
+      // Merge: remote wins for keys it has, keep local for new unsaved keys
+      allData={...allData,...remote};
+      if(currentView==='week'||currentView==='month'||currentView==='year')render();
+      setSyncState('ok');
+    }
+  }, ()=>setSyncState('err'));
+
+  onSnapshot(doc(db,'users',uid,'data','habits'), snap=>{
+    if(snap.exists()&&snap.data().habits){
+      habits=snap.data().habits;
+      if(currentView==='habits')render();
+    }
+  });
+}
+
+// ── Auth ─────────────────────────────────────────────────────────────────────
+window.signIn = async()=>{
+  try{
+    const provider=new GoogleAuthProvider();
+    await signInWithPopup(auth,provider);
+  }catch(e){console.error(e);alert('Sign-in failed. Try again.')}
+};
+window.signOut = async()=>{
+  if(!confirm('Sign out?'))return;
+  if(unsub)unsub();
+  await fbSignOut(auth);
+};
+
+onAuthStateChanged(auth, async user=>{
+  if(user){
+    uid=user.uid;
+    document.getElementById('authScreen').style.display='none';
+    document.getElementById('app').style.display='flex';
+    document.getElementById('syncBadge').style.display='flex';
+    // Avatar
+    const av=document.getElementById('userAvatar');
+    if(user.photoURL){av.outerHTML=`<img src="${user.photoURL}" class="user-avatar" onclick="signOut()" title="Sign out (${user.displayName})">`;
+    }else{av.className='user-initial';av.textContent=(user.displayName||user.email||'?')[0].toUpperCase()}
+
+    // Load data from Firestore
+    setSyncState('syncing');
+    try{
+      const [tSnap,hSnap]=await Promise.all([
+        getDoc(doc(db,'users',uid,'data','tracker')),
+        getDoc(doc(db,'users',uid,'data','habits'))
+      ]);
+      if(tSnap.exists())allData=tSnap.data().allData||{};
+      if(hSnap.exists()&&hSnap.data().habits)habits=hSnap.data().habits;
+      else habits=defaultHabits();
+    }catch(e){
+      // Fallback to localStorage if offline
+      try{allData=JSON.parse(localStorage.getItem('gvp_data')||'{}')}catch{}
+      try{habits=JSON.parse(localStorage.getItem('gvp_habits')||'null')||defaultHabits()}catch{habits=defaultHabits()}
+    }
+    subscribeFirestore();
+    buildWeeks();populateSelect();setSyncState('ok');render();
+  }else{
+    uid=null;
+    document.getElementById('authScreen').style.display='flex';
+    document.getElementById('app').style.display='none';
+    document.getElementById('syncBadge').style.display='none';
+  }
+});
+
+// ── Week helpers ─────────────────────────────────────────────────────────────
+function buildWeeks(){
+  weeks=[];
+  const now=new Date();
+  for(let i=0;i<52;i++){
+    const d=new Date(now);d.setDate(d.getDate()-i*7);
+    const mon=new Date(d);mon.setDate(d.getDate()-((d.getDay()+6)%7));
+    const sun=new Date(mon);sun.setDate(mon.getDate()+6);
+    const f=dt=>dt.toLocaleDateString('en-CA',{month:'short',day:'numeric'});
+    weeks.push({key:mon.toISOString().slice(0,10),label:`${f(mon)} – ${f(sun)}`,year:mon.getFullYear(),month:mon.getMonth()});
+  }
+  currentWeek=weeks[0].key;
+}
+function getScore(wk,sk){if(!allData[wk])return 0;return SECTIONS[sk].items.filter(i=>allData[wk]?.[sk]?.[i.key]).length}
+function goalMet(wk,sk){return getScore(wk,sk)>=SECTIONS[sk].goal}
+function ring(pct,sz,st,col,bg){
+  const r=(sz-st*2)/2,c=2*Math.PI*r,d=c*Math.min(pct,1);
+  return`<svg width="${sz}" height="${sz}" style="transform:rotate(-90deg);display:block;flex-shrink:0"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="${bg}" stroke-width="${st}"/><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="${col}" stroke-width="${st}" stroke-dasharray="${d} ${c}" stroke-linecap="round"/></svg>`;
+}
+
+// ── Week view ─────────────────────────────────────────────────────────────────
+function renderWeek(){
+  const wd=allData[currentWeek]||{};
+  const pills=SK.map(sk=>{const s=SECTIONS[sk],sc=getScore(currentWeek,sk),m=sc>=s.goal;return`<div class="pill${m?' met':''}" style="${m?`background:${s.accent}`:''}"> ${s.icon} ${s.label} ${sc}/${s.goal}</div>`}).join('');
+  const cards=SK.map(sk=>{
+    const s=SECTIONS[sk],sc=getScore(currentWeek,sk),m=sc>=s.goal,p=Math.min(sc/s.goal,1);
+    const togs=s.items.map(it=>{const on=wd?.[sk]?.[it.key]||false;return`<button class="toggle${on?' on':''}" style="${on?`background:${s.accent}`:''}" onclick="tog('${sk}','${it.key}')">${on?'✓ ':''}${it.label}</button>`}).join('');
+    return`<div class="card${m?' met':''}" style="--ac:${s.accent}"><div class="card-head"><div><div class="card-title">${s.icon} ${s.label}</div><div class="card-sub">${s.goalLabel}</div></div><div class="ring-wrap">${ring(p,52,5,s.accent,s.light+'66')}<div class="ring-lbl" style="color:${m?s.accent:'#AAA'}">${sc}/${s.goal}</div></div></div><div class="toggles">${togs}</div>${m?`<div class="goal-line" style="color:${s.accent}">✦ Goal achieved</div>`:''}</div>`;
+  }).join('');
+  document.getElementById('viewContent').innerHTML=`<div class="pills">${pills}</div><div class="cards">${cards}</div>`;
+  document.getElementById('footerNote').textContent='Tap toggles to log · hits auto-sync';
+}
+
+// ── Month view ────────────────────────────────────────────────────────────────
+function renderMonth(){
+  const wo=weeks.find(w=>w.key===currentWeek);
+  const mw=weeks.filter(w=>w.month===wo.month&&w.year===wo.year);
+  const heads=SK.map(sk=>`<th>${SECTIONS[sk].icon}<br>${SECTIONS[sk].label}</th>`).join('');
+  const rows=mw.map(w=>{const cells=SK.map(sk=>{const s=SECTIONS[sk],sc=getScore(w.key,sk),m=sc>=s.goal;return`<td><span class="sc${m?' met':''}" style="${m?`background:${s.accent}1A;color:${s.accent}`:'background:#F5F5F5;color:#AAA'}">${sc}/${s.goal}${m?' ✓':''}</span></td>`}).join('');return`<tr><td>${w.label}</td>${cells}</tr>`}).join('')||`<tr><td colspan="4" style="padding:20px;text-align:center;color:#CCC">No data yet</td></tr>`;
+  const footer=SK.map(sk=>{const s=SECTIONS[sk],h=mw.filter(w=>goalMet(w.key,sk)).length;return`<span><strong style="color:${s.accent}">${h}/${mw.length}</strong> wks · ${s.label}</span>`}).join('');
+  document.getElementById('viewContent').innerHTML=`<div class="table-card"><div class="table-head">${MONTHS[wo.month]} ${wo.year}</div><div class="tscroll"><table><thead><tr><th style="text-align:left">Week</th>${heads}</tr></thead><tbody>${rows}</tbody></table></div><div class="table-footer">${footer}</div></div>`;
+  document.getElementById('footerNote').textContent='';
+}
+
+// ── Year view ─────────────────────────────────────────────────────────────────
+function renderYear(){
+  const wo=weeks.find(w=>w.key===currentWeek);
+  const yw=weeks.filter(w=>w.year===wo.year),wd=yw.filter(w=>allData[w.key]);
+  const sc=SK.map(sk=>{const s=SECTIONS[sk],h=wd.filter(w=>goalMet(w.key,sk)).length,p=wd.length>0?h/wd.length:0;return`<div class="stat-card"><div class="stat-num" style="color:${s.accent}">${Math.round(p*100)}%</div><div class="stat-right"><div style="font-size:14px;margin-bottom:3px">${s.icon} ${s.label}</div><div class="stat-sub">${h} of ${wd.length} weeks</div><div class="pbar"><div class="pfill" style="width:${p*100}%;background:${s.accent}"></div></div></div></div>`}).join('');
+  const heads=SK.map(sk=>`<th>${SECTIONS[sk].icon}</th>`).join('');
+  const rows=yw.map(w=>{const cells=SK.map(sk=>{const s=SECTIONS[sk],score=getScore(w.key,sk),m=score>=s.goal;return`<td><span class="sc${m?' met':''}" style="${m?`background:${s.accent}1A;color:${s.accent}`:'background:#F5F5F5;color:#AAA'}">${score}/${s.goal}${m?' ✓':''}</span></td>`}).join('');return`<tr><td>${w.label}</td>${cells}</tr>`}).join('');
+  document.getElementById('viewContent').innerHTML=`<div class="stat-cards">${sc}</div><div class="table-card"><div class="table-head">${wo.year}</div><div class="tscroll"><table><thead style="position:sticky;top:0;z-index:1"><tr><th style="text-align:left">Week</th>${heads}</tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  document.getElementById('footerNote').textContent='';
+}
+
+// ── Insights ──────────────────────────────────────────────────────────────────
+function computeInsights(){
+  const wd=weeks.filter(w=>allData[w.key]);
+  if(wd.length<2)return null;
+  const r4=wd.slice(0,Math.min(4,wd.length)),p4=wd.slice(4,Math.min(8,wd.length));
+  const ins=[];
+  SK.forEach(sk=>{
+    const s=SECTIONS[sk],rh=r4.filter(w=>goalMet(w.key,sk)).length,rp=Math.round(rh/r4.length*100);
+    const ph=p4.length>=2?p4.filter(w=>goalMet(w.key,sk)).length:null,pp=ph!==null?Math.round(ph/p4.length*100):null;
+    if(rp===100)ins.push({type:'win',text:`${s.icon} ${s.label} — Hit goal every week recently. Keep it going.`});
+    else if(rp===0)ins.push({type:'alert',text:`${s.icon} ${s.label} — No goal weeks in last ${r4.length} entries. Needs attention.`});
+    else if(rp<50)ins.push({type:'warn',text:`${s.icon} ${s.label} — Only ${rp}% goal weeks recently. Lock in at least one session as non-negotiable.`});
+    if(pp!==null){if(rp>pp+25)ins.push({type:'win',text:`${s.icon} ${s.label} — Trending up! ${pp}%→${rp}%.`});if(rp<pp-25)ins.push({type:'warn',text:`${s.icon} ${s.label} — Trending down (${pp}%→${rp}%). Check what shifted.`})}
+    let str=0;for(const w of wd){if(goalMet(w.key,sk))str++;else break}
+    if(str>=3)ins.push({type:'win',text:`${s.icon} ${s.label} — ${str}-week streak! Don't break the chain.`});
+    const cnt={};s.items.forEach(it=>{cnt[it.key]=wd.filter(w=>allData[w.key]?.[sk]?.[it.key]).length});
+    const least=[...s.items].sort((a,b)=>cnt[a.key]-cnt[b.key])[0],lp=Math.round(cnt[least.key]/wd.length*100);
+    if(lp<30)ins.push({type:'gap',text:`${s.icon} ${s.label} — "${least.label}" neglected (${lp}% of weeks). Schedule it.`});
+  });
+  const a3=wd.filter(w=>SK.every(sk=>goalMet(w.key,sk))).length;
+  if(a3>0)ins.push({type:'win',text:`✦ Hit ALL goals ${a3}×. That's your peak state — chase it.`});
+  const seen=new Set();return ins.filter(i=>{if(seen.has(i.text))return false;seen.add(i.text);return true});
+}
+function renderInsights(){
+  const wd=weeks.filter(w=>allData[w.key]),r8=wd.slice(0,8).reverse();
+  if(wd.length<2){document.getElementById('viewContent').innerHTML=`<div class="no-data"><div class="ndi">📊</div><p>Log at least 2 weeks to unlock insights.</p></div>`;return}
+  const ins=computeInsights()||[];
+  const bcols=SK.map(sk=>{const s=SECTIONS[sk],h=wd.filter(w=>goalMet(w.key,sk)).length,p=Math.round(h/wd.length*100),c=p>=70?s.light:p>=40?'#FCD34D':'#FCA5A5';return`<div class="bi"><div class="bl">${s.label}</div><div class="bn" style="color:${c}">${p}%</div><div class="bs">goal rate</div></div>`}).join('');
+  const sparks=SK.map(sk=>{const s=SECTIONS[sk],mx=s.items.length,bars=r8.map(w=>{const sc=getScore(w.key,sk),h=Math.max(5,Math.round(sc/mx*36)),m=sc>=s.goal;return`<div class="spark-bar" style="height:${h}px;background:${m?s.accent:s.light+'88'}"></div>`}).join('');return`<div class="spark-card"><div class="spark-title">${s.icon} ${s.label}<span class="spark-sub">last ${r8.length}w</span></div><div class="spark-bars">${bars}</div><div class="spark-ax"><span>older</span><span>recent</span></div></div>`}).join('');
+  const IS={win:{bg:'#F0FDF4',bd:'#86EFAC',dot:'#16A34A',lb:'WIN'},warn:{bg:'#FFFBEB',bd:'#FCD34D',dot:'#D97706',lb:'WATCH'},alert:{bg:'#FFF1F2',bd:'#FCA5A5',dot:'#DC2626',lb:'FOCUS'},gap:{bg:'#EFF6FF',bd:'#93C5FD',dot:'#2563EB',lb:'GAP'},info:{bg:'#FAF5FF',bd:'#C4B5FD',dot:'#7C3AED',lb:'PATTERN'}};
+  const ig=(list,lbl,col)=>{if(!list.length)return'';return`<div class="ig"><div class="ig-lbl" style="color:${col}">${lbl}</div><div class="ig-items">${list.map(i=>{const st=IS[i.type];return`<div class="ic" style="background:${st.bg};border-color:${st.bd}"><div class="id" style="background:${st.dot}"></div><div><span class="it" style="color:${st.dot}">${st.lb}</span><span class="itx">${i.text}</span></div></div>`}).join('')}</div></div>`};
+  document.getElementById('viewContent').innerHTML=`<div class="ins-banner"><div class="bi"><div class="bl">Weeks logged</div><div class="bn" style="color:#fff">${wd.length}</div></div>${bcols}</div><div class="sparks">${sparks}</div>${ig(ins.filter(i=>i.type==='win'),"✦ What's Working",'#166534')}${ig(ins.filter(i=>i.type==='alert'||i.type==='warn'),'⚠ Improve','#DC2626')}${ig(ins.filter(i=>i.type==='gap'||i.type==='info'),'◈ Patterns','#5B21B6')}`;
+  document.getElementById('footerNote').textContent=`Based on ${wd.length} week${wd.length!==1?'s':''} of data`;
+}
+
+// ── Habits ────────────────────────────────────────────────────────────────────
+function defaultHabits(){
+  return[
+    {id:'h1',label:'Meditation',type:'good',color:'#E05C97',x:.18,y:.22},
+    {id:'h2',label:'Love &\nIntimacy',type:'good',color:'#A855F7',x:.28,y:.18},
+    {id:'h3',label:'Social',type:'good',color:'#2A9D8F',x:.35,y:.42},
+    {id:'h4',label:'Creative\nOutput',type:'good',color:'#F59E0B',x:.44,y:.16},
+    {id:'h5',label:'Body',type:'good',color:'#4ADE80',x:.63,y:.20},
+    {id:'h6',label:'Outside',type:'good',color:'#94A3B8',x:.60,y:.48},
+    {id:'h7',label:'Sleep',type:'good',color:'#3B82F6',x:.74,y:.46},
+    {id:'h8',label:'Read',type:'good',color:'#F97316',x:.82,y:.20},
+    {id:'h9',label:'Stretch\n/ Yoga',type:'good',color:'#06B6D4',x:.12,y:.55},
+    {id:'b1',label:'Masterb',type:'bad',color:'#8B5CF6',x:.36,y:.28},
+    {id:'b2',label:'Scroll',type:'bad',color:'#06B6D4',x:.46,y:.24},
+    {id:'b3',label:'Drugs',type:'bad',color:'#F97316',x:.64,y:.24},
+    {id:'b4',label:'Sitting',type:'bad',color:'#4ADE80',x:.58,y:.52},
+    {id:'b5',label:'Alcohol',type:'bad',color:'#EAB308',x:.68,y:.65},
+    {id:'b6',label:'Complain',type:'bad',color:'#60A5FA',x:.78,y:.65},
+  ];
+}
+
+function renderHabits(){
+  const palette=PALETTE.map(c=>`<div class="swatch${c===selectedColor?' sel':''}" style="background:${c}" onclick="selColor('${c}')"></div>`).join('');
+  document.getElementById('viewContent').innerHTML=`
+  <div class="habits-toolbar">
+    <input type="text" id="hbInput" placeholder="New habit name…" onkeydown="if(event.key==='Enter')addHabit()">
+    <div class="ht-row">
+      <div class="ht-radio">
+        <label class="ht-lbl good${selectedType==='good'?' sel':''}"><input type="radio" name="ht" value="good" ${selectedType==='good'?'checked':''} onchange="selType('good')">✦ Good</label>
+        <label class="ht-lbl bad${selectedType==='bad'?' sel':''}"><input type="radio" name="ht" value="bad" ${selectedType==='bad'?'checked':''} onchange="selType('bad')">✕ Bad</label>
+      </div>
+      <button class="ht-add" onclick="addHabit()">+ Add</button>
+    </div>
+    <div class="palette">${palette}</div>
+  </div>
+  <div class="board-outer" id="habitBoard">
+    <div class="board-zone good-zone" id="goodZone">
+      <div class="yline"></div>
+      <div class="xline" style="bottom:0"></div>
+      <div class="zone-hint" style="top:8px">← less frequent · more frequent →</div>
+    </div>
+    <div class="axis-div">
+      <div class="ax-lbl good">＋ Good Habits</div>
+      <div class="ax-sep"></div>
+      <div class="ax-lbl bad">－ Bad Habits</div>
+    </div>
+    <div class="board-zone bad-zone" id="badZone">
+      <div class="yline"></div>
+      <div class="xline" style="top:0"></div>
+      <div class="zone-hint" style="bottom:8px">← less frequent · more frequent →</div>
+    </div>
+  </div>`;
+  document.getElementById('footerNote').textContent='Drag blocks to reposition · Hold to delete';
+  placeBlocks();
+}
+
+function placeBlocks(){
+  document.querySelectorAll('.hblock').forEach(b=>b.remove());
+  habits.forEach(h=>{
+    const zone=document.getElementById(h.type==='good'?'goodZone':'badZone');
+    if(!zone)return;
+    const zW=zone.offsetWidth||320,zH=zone.offsetHeight||240;
+    const bw=72,bh=52;
+    const div=document.createElement('div');
+    div.className='hblock';
+    div.id='hb-'+h.id;
+    div.dataset.id=h.id;
+    div.dataset.zone=h.type;
+    div.style.cssText=`left:${Math.round(h.x*(zW-bw))}px;top:${Math.round(h.y*(zH-bh))}px;background:${h.color}`;
+    div.innerHTML=`<span style="pointer-events:none;white-space:pre-line">${h.label}</span><div class="hb-del" onclick="delHabit('${h.id}')">✕</div>`;
+    div.addEventListener('touchstart',onTouchStart,{passive:false});
+    div.addEventListener('mousedown',onMouseDown);
+    zone.appendChild(div);
+  });
+}
+
+window.selColor=c=>{selectedColor=c;renderHabits()};
+window.selType=t=>{selectedType=t;renderHabits()};
+window.addHabit=()=>{
+  const inp=document.getElementById('hbInput');
+  const label=(inp.value||'').trim();if(!label)return;
+  habits.push({id:'h'+Date.now(),label,type:selectedType,color:selectedColor,x:.45,y:.4});
+  inp.value='';schedulePush();renderHabits();
+};
+window.delHabit=id=>{
+  habits=habits.filter(h=>h.id!==id);
+  schedulePush();renderHabits();
+};
+
+// ── Drag ─────────────────────────────────────────────────────────────────────
+function onMouseDown(e){if(e.target.classList.contains('hb-del'))return;e.preventDefault();startDrag(e.currentTarget,e.clientX,e.clientY);document.addEventListener('mousemove',onMMove);document.addEventListener('mouseup',onMUp)}
+function onTouchStart(e){if(e.target.classList.contains('hb-del'))return;e.preventDefault();const t=e.touches[0];startDrag(e.currentTarget,t.clientX,t.clientY);document.addEventListener('touchmove',onTMove,{passive:false});document.addEventListener('touchend',onTUp)}
+function startDrag(el,cx,cy){const r=el.getBoundingClientRect();dragState={id:el.dataset.id,el,ox:cx-r.left,oy:cy-r.top};el.style.zIndex=30;el.style.transform='scale(1.08)'}
+function onMMove(e){if(dragState)moveDrag(e.clientX,e.clientY)}
+function onTMove(e){if(dragState){e.preventDefault();const t=e.touches[0];moveDrag(t.clientX,t.clientY)}}
+function moveDrag(cx,cy){
+  if(!dragState)return;
+  const{el}=dragState;
+  const gZ=document.getElementById('goodZone'),bZ=document.getElementById('badZone');
+  if(!gZ||!bZ)return;
+  const gR=gZ.getBoundingClientRect(),bR=bZ.getBoundingClientRect();
+  const bw=el.offsetWidth,bh=el.offsetHeight;
+  const midY=gR.bottom; // divider y
+  let zone,zEl,zR;
+  if(cy-dragState.oy+bh/2<midY){zone='good';zEl=gZ;zR=gR}else{zone='bad';zEl=bZ;zR=bR}
+  let px=cx-zR.left-dragState.ox,py=cy-zR.top-dragState.oy;
+  px=Math.max(0,Math.min(px,zR.width-bw));py=Math.max(0,Math.min(py,zR.height-bh));
+  const h=habits.find(h=>h.id===dragState.id);
+  if(h&&h.type!==zone){h.type=zone;zEl.appendChild(el);el.dataset.zone=zone}
+  el.style.left=px+'px';el.style.top=py+'px';
+}
+function onMUp(e){endDrag();document.removeEventListener('mousemove',onMMove);document.removeEventListener('mouseup',onMUp)}
+function onTUp(e){endDrag();document.removeEventListener('touchmove',onTMove);document.removeEventListener('touchend',onTUp)}
+function endDrag(){
+  if(!dragState)return;
+  const{el}=dragState;el.style.zIndex='';el.style.transform='';
+  const gZ=document.getElementById('goodZone'),bZ=document.getElementById('badZone');
+  const h=habits.find(h=>h.id===dragState.id);
+  if(h&&gZ&&bZ){
+    const zEl=h.type==='good'?gZ:bZ;
+    const zW=zEl.offsetWidth,zH=zEl.offsetHeight,bw=el.offsetWidth,bh=el.offsetHeight;
+    h.x=Math.max(0,Math.min(parseFloat(el.style.left)/(zW-bw),1));
+    h.y=Math.max(0,Math.min(parseFloat(el.style.top)/(zH-bh),1));
+    schedulePush();
+  }
+  dragState=null;
+}
+
+// ── Toggle ────────────────────────────────────────────────────────────────────
+window.tog=(sk,ik)=>{
+  if(!allData[currentWeek])allData[currentWeek]={};
+  if(!allData[currentWeek][sk])allData[currentWeek][sk]={};
+  allData[currentWeek][sk][ik]=!allData[currentWeek][sk][ik];
+  // Cache locally
+  try{localStorage.setItem('gvp_data',JSON.stringify(allData))}catch{}
+  schedulePush();render();populateSelect();document.getElementById('weekSelect').value=currentWeek;
+};
+
+window.saveWeek=()=>{
+  pushToFirestore();
+  const btn=document.getElementById('saveBtn');
+  btn.textContent='✓ Saved';btn.classList.add('saved');
+  setTimeout(()=>{btn.textContent='Save';btn.classList.remove('saved')},2000);
+  populateSelect();document.getElementById('weekSelect').value=currentWeek;
+};
+
+// ── Render dispatcher ─────────────────────────────────────────────────────────
+function render(){
+  const wb=document.getElementById('weekBar');
+  if(wb)wb.style.display=(currentView==='insights'||currentView==='habits')?'none':'';
+  if(currentView==='week')renderWeek();
+  else if(currentView==='month')renderMonth();
+  else if(currentView==='year')renderYear();
+  else if(currentView==='insights')renderInsights();
+  else if(currentView==='habits')renderHabits();
+  document.querySelectorAll('.bnav-btn').forEach(b=>b.classList.remove('active'));
+  const nb=document.getElementById('nav-'+currentView);if(nb)nb.classList.add('active');
+  // Scroll to top
+  const mc=document.getElementById('mainContent');if(mc)mc.scrollTop=0;
+}
+
+window.setView=v=>{currentView=v;render()};
+window.onWeekChange=()=>{currentWeek=document.getElementById('weekSelect').value;render()};
+
+function populateSelect(){
+  const sel=document.getElementById('weekSelect');if(!sel)return;
+  sel.innerHTML=weeks.map(w=>`<option value="${w.key}">${w.label}${allData[w.key]?' ·':''}</option>`).join('');
+  sel.value=currentWeek;
+}
+</script>
+
+<!-- Service Worker -->
+<script>
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
